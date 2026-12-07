@@ -11,6 +11,7 @@ import {
 } from '../repositories/posterRepository.js';
 import { findProductById } from '../repositories/productRepository.js';
 import { getSettings } from '../services/settingsService.js';
+import { isStorageEnabled, publicUrl, removeFile, POSTER_BUCKET } from '../services/storage.js';
 
 const buildPosterForProduct = async (productDoc) => {
   const settings = await getSettings();
@@ -136,10 +137,14 @@ const deletePoster = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Poster not found' });
     }
     if (poster.fileName) {
-      try {
-        fs.unlinkSync(path.join(config.exportDir, poster.fileName));
-      } catch {
-        // The record is removed even if the file is already gone.
+      if (isStorageEnabled()) {
+        await removeFile({ bucket: POSTER_BUCKET, fileName: poster.fileName });
+      } else {
+        try {
+          fs.unlinkSync(path.join(config.exportDir, poster.fileName));
+        } catch {
+          // The record is removed even if the file is already gone.
+        }
       }
     }
     return res.json({ success: true, data: { ok: true } });
@@ -151,6 +156,9 @@ const deletePoster = async (req, res, next) => {
 const downloadPosterFile = async (req, res, next) => {
   try {
     const filename = path.basename(req.params.filename);
+    if (isStorageEnabled()) {
+      return res.redirect(302, publicUrl({ bucket: POSTER_BUCKET, fileName: filename }));
+    }
     const filePath = path.join(config.exportDir, filename);
     if (!fs.existsSync(filePath)) {
       return res.status(404).json({ success: false, message: 'Poster file not found' });

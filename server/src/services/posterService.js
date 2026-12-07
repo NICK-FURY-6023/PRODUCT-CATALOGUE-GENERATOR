@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { buildPosterConfig, buildPosterHtml } from '../../../client/src/poster/posterTemplate.mjs';
 import config from '../config/env.js';
 import { logger } from '../utils/logger.js';
+import { isStorageEnabled, uploadLocalFile, POSTER_BUCKET } from './storage.js';
 
 const EXPORT_DIR = config.exportDir;
 const PAGE_WIDTH_PX = 794; // 210mm at 96dpi
@@ -100,10 +101,23 @@ export async function generatePosterFile({ poster, outDir }) {
     ext === 'png'
       ? await renderPosterPng({ config, logoUrl, outPath })
       : await renderPosterPdf({ config, logoUrl, outPath });
+
+  if (isStorageEnabled()) {
+    // Chromium can only write to the local disk, so the rendered file is uploaded
+    // and the temporary copy removed; the stored URL then survives the instance.
+    const stored = await uploadLocalFile({ bucket: POSTER_BUCKET, fileName, filePath: outPath });
+    try {
+      fs.unlinkSync(outPath);
+    } catch {
+      logger.warn('Could not remove temporary poster file', { file: outPath });
+    }
+    return { ...result, path: outPath, fileName, url: stored.url };
+  }
+
   return {
     ...result,
-    fileName: path.basename(outPath),
-    url: `/api/posters/download/${path.basename(outPath)}`,
+    fileName,
+    url: `/api/posters/download/${fileName}`,
   };
 }
 

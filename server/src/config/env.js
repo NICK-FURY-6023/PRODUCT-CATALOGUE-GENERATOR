@@ -35,7 +35,8 @@ export const config = {
   jaquarVerifyTimeoutMs: toInt(process.env.JAQUAR_VERIFY_TIMEOUT_MS, 45000, 1000),
   clientUrl: process.env.CLIENT_URL || vercelBaseUrl || 'http://localhost:5173',
   publicBaseUrl,
-  // Vercel functions can only write to /tmp, which is per-instance and temporary.
+  // Local scratch space only: with Supabase Storage configured, logos and posters
+  // are uploaded there and these directories just hold temporary render output.
   uploadDir: process.env.UPLOAD_DIR || (isVercel ? '/tmp/uploads' : './uploads'),
   exportDir: process.env.EXPORT_DIR || (isVercel ? '/tmp/exports' : './exports'),
   maxLogoSizeMb: toFloat(process.env.MAX_LOGO_SIZE_MB, 2),
