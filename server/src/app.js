@@ -42,7 +42,7 @@ app.use('/api', apiLimiter);
 app.use('/api/logo', express.static(config.uploadDir));
 app.use('/api', apiRoutes);
 
-// On Vercel the client is served by its own service, not by Express.
+// On Vercel the client build is served statically by the CDN, so Express only handles /api.
 const clientDist = path.resolve('client/dist');
 if (!config.isVercel && fs.existsSync(clientDist)) {
   app.use(express.static(clientDist, { index: false }));
