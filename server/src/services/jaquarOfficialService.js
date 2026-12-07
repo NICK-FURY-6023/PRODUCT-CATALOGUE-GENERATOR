@@ -415,7 +415,7 @@ function compareField(field, entered, official) {
 }
 
 function warrantyMatches(categories, hints = {}) {
-  const text = `${hints.name || ''} ${hints.productType || ''} ${hints.finish || ''}`.toLowerCase();
+  const text = `${hints.name || ''} ${hints.productType || ''} ${hints.finish || ''} ${hints.sourceUrl || ''}`.toLowerCase();
   const finish = String(hints.finish || '').toLowerCase();
   const isChrome = /chrome/i.test(finish) && !/black chrome/i.test(finish);
   const isHandShower = /hand shower|overhead shower|health faucet/i.test(text);
@@ -567,7 +567,19 @@ export async function verifyProduct(input = {}) {
 
   if (!resolved.ok) {
     result.status = 'not_found';
-    result.message = resolved.message;
+    const closest = resolved.closest?.[0];
+    if (closest) {
+      result.warranty = await verifyWarrantyForProduct(closest.code, {
+        name: closest.name,
+        finish: closest.finish || hints.finish,
+        productType: hints.productType || '',
+        sourceUrl: closest.sourceUrl,
+      });
+      result.warrantyBasedOnClosest = true;
+      result.message = `No official Jaquar page found for ${productCode} — closest official variant: ${closest.code} (${closest.name}). The warranty shown is for that variant.`;
+    } else {
+      result.message = resolved.message;
+    }
     result.closest = resolved.closest || [];
     result.searchedUrls = resolved.searchedUrls || [];
     return result;
@@ -621,8 +633,10 @@ export async function verifyProduct(input = {}) {
 
   result.warranty = await verifyWarrantyForProduct(productCode, {
     ...hints,
-    name: entered.name || hints.name,
-    finish: entered.finish || hints.finish,
+    name: official.name || entered.name || hints.name,
+    finish: official.finish || entered.finish || hints.finish,
+    productType: hints.productType || '',
+    sourceUrl: official.sourceUrl,
   });
 
   return result;

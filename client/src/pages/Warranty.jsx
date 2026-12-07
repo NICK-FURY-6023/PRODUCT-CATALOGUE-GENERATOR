@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Card, Row, Col, Form, Button, Alert, Table, Badge, Spinner, InputGroup } from 'react-bootstrap';
 import { FiSearch, FiRefreshCw, FiExternalLink } from 'react-icons/fi';
-import { warrantyApi } from '../services/api.js';
+import { productApi, warrantyApi } from '../services/api.js';
 
 export default function Warranty() {
   const [categories, setCategories] = useState([]);
@@ -55,19 +55,55 @@ export default function Warranty() {
     return [...map.entries()];
   }, [filtered]);
 
-  async function handleVerify(event) {
-    event.preventDefault();
+  async function runVerify(payload = lookup) {
     setVerifying(true);
     setResult(null);
     try {
-      const res = await warrantyApi.verify(lookup);
-      setResult(res.data.data);
+      const res = await productApi.verify(payload);
+      const data = res.data.data || {};
+      const item = data.official || data.closest?.[0] || null;
+      const warranty = data.warranty;
+      if (!warranty) {
+        setError(data.message || 'No warranty result found.');
+        return;
+      }
+      setResult({
+        ...warranty,
+        itemCode: item?.code || payload.productCode,
+        itemName: item?.name || payload.name || '',
+        itemRange: item?.range || '',
+        itemSourceUrl: item?.sourceUrl || '',
+        exact: Boolean(data.official),
+        basedOnClosest: Boolean(data.warrantyBasedOnClosest),
+        closest: data.closest || [],
+        lookupMessage: data.message || '',
+      });
+      setError('');
     } catch (err) {
       setError(err.message);
     } finally {
       setVerifying(false);
     }
   }
+
+  async function handleVerify(event) {
+    event.preventDefault();
+    await runVerify(lookup);
+  }
+
+  useEffect(() => {
+    const code = lookup.productCode.trim();
+    if (!code || code.length < 8) {
+      setResult(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      runVerify(lookup);
+    }, 600);
+    return () => clearTimeout(timer);
+    // The auto lookup is intentionally keyed to the lookup fields, not the function identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookup.productCode, lookup.name, lookup.finish, lookup.productType]);
 
   return (
     <>
@@ -149,11 +185,46 @@ export default function Warranty() {
             <Card.Body>
               {!result ? (
                 <div className="text-muted small">
-                  Enter a product code and its finish to resolve the official warranty row. Ambiguous cases show the
-                  applicable options instead of guessing.
+                  {verifying ? (
+                    <>
+                      <Spinner size="sm" className="me-1" /> Looking up item…
+                    </>
+                  ) : (
+                    <>
+                      Enter a product code and its finish to resolve the official warranty row. Ambiguous cases show the
+                      applicable options instead of guessing.
+                    </>
+                  )}
                 </div>
               ) : (
                 <>
+                  {result.basedOnClosest && (
+                    <Alert variant="warning" className="py-2 small mb-2">
+                      No exact official page for <code>{lookup.productCode}</code>. Closest official variant:{' '}
+                      <code>{result.itemCode}</code> — {result.itemName} {result.itemRange ? `· ${result.itemRange}` : ''}.
+                      The warranty below is for the closest variant.
+                    </Alert>
+                  )}
+                  <div className="small mb-2">
+                    <strong>Item:</strong>{' '}
+                    {result.itemCode ? <code>{result.itemCode}</code> : '—'}
+                    {result.itemName ? ` — ${result.itemName}` : ''}
+                    {result.itemRange ? ` · ${result.itemRange}` : ''}
+                    {result.itemSourceUrl && (
+                      <>
+                        {' '}· <a href={result.itemSourceUrl} target="_blank" rel="noreferrer">Official page</a>
+                      </>
+                    )}
+                  </div>
+                  {!result.basedOnClosest && result.lookupMessage && (
+                    <div className="small text-muted mb-2">{result.lookupMessage}</div>
+                  )}
+                  {result.basedOnClosest && result.closest?.length > 1 && (
+                    <div className="small text-muted mb-2">
+                      Other closest variants:{' '}
+                      {result.closest.slice(1).map((c) => `${c.code} — ${c.name}`).join(' · ')}
+                    </div>
+                  )}
                   <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
                     <Badge bg={result.status === 'verified' ? 'success' : result.status === 'needs_review' ? 'warning' : 'secondary'}>
                       {result.status}
