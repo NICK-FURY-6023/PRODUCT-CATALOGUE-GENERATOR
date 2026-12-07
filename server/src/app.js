@@ -29,12 +29,22 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDatabase();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.use('/api', apiLimiter);
 app.use('/api/logo', express.static(config.uploadDir));
 app.use('/api', apiRoutes);
 
+// On Vercel the client is served by its own service, not by Express.
 const clientDist = path.resolve('client/dist');
-if (fs.existsSync(clientDist)) {
+if (!config.isVercel && fs.existsSync(clientDist)) {
   app.use(express.static(clientDist, { index: false }));
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api')) return next();

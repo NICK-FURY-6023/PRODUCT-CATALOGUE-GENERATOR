@@ -6,6 +6,8 @@ import { logger } from '../utils/logger.js';
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
+    // /tmp is the only writable location on Vercel, and it does not exist yet.
+    if (!fs.existsSync(config.uploadDir)) fs.mkdirSync(config.uploadDir, { recursive: true });
     cb(null, config.uploadDir);
   },
   filename: (req, file, cb) => {

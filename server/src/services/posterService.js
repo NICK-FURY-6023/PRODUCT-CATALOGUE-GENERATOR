@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import puppeteer from 'puppeteer';
 import sharp from 'sharp';
 import { buildPosterConfig, buildPosterHtml } from '../../../client/src/poster/posterTemplate.mjs';
 import config from '../config/env.js';
@@ -19,10 +18,25 @@ function resolveLogoUrl(logoUrl) {
   if (/^https?:\/\//i.test(logoUrl)) return logoUrl;
   const clean = String(logoUrl).split('/').filter(Boolean).pop();
   if (!clean) return '';
-  return `${config.clientUrl.replace(/\/$/, '')}/api/logo/${clean}`;
+  return `${config.publicBaseUrl.replace(/\/$/, '')}/api/logo/${clean}`;
 }
 
+// Vercel functions cannot run the full Chrome build that `puppeteer` downloads,
+// so on Vercel we use the serverless Chromium build with puppeteer-core.
 async function getBrowser() {
+  if (config.isVercel) {
+    const [{ default: chromium }, { default: puppeteerCore }] = await Promise.all([
+      import('@sparticuz/chromium'),
+      import('puppeteer-core'),
+    ]);
+    return puppeteerCore.launch({
+      args: await puppeteerCore.defaultArgs({ args: chromium.args, headless: 'shell' }),
+      executablePath: await chromium.executablePath(),
+      headless: 'shell',
+    });
+  }
+
+  const { default: puppeteer } = await import('puppeteer');
   return puppeteer.launch({
     headless: true,
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],

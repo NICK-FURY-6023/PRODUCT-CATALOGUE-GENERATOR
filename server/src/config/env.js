@@ -19,17 +19,24 @@ const boolean = (value, fallback) => {
   return fallback;
 };
 
+const isVercel = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
+const vercelBaseUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '';
+const publicBaseUrl = (process.env.PUBLIC_BASE_URL || vercelBaseUrl || process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
+
 export const config = {
   env: process.env.NODE_ENV || 'development',
   isProduction: process.env.NODE_ENV === 'production',
+  isVercel,
   port: toInt(process.env.PORT, 5000, 1),
   mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/jaquar_catalogue',
   jaquarBaseUrl: process.env.JAQUAR_BASE_URL || 'https://www.jaquar.com',
   jaquarHttpTimeoutMs: toInt(process.env.JAQUAR_HTTP_TIMEOUT_MS, 20000, 1000),
   jaquarVerifyTimeoutMs: toInt(process.env.JAQUAR_VERIFY_TIMEOUT_MS, 45000, 1000),
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
-  uploadDir: process.env.UPLOAD_DIR || './uploads',
-  exportDir: process.env.EXPORT_DIR || './exports',
+  clientUrl: process.env.CLIENT_URL || vercelBaseUrl || 'http://localhost:5173',
+  publicBaseUrl,
+  // Vercel functions can only write to /tmp, which is per-instance and temporary.
+  uploadDir: process.env.UPLOAD_DIR || (isVercel ? '/tmp/uploads' : './uploads'),
+  exportDir: process.env.EXPORT_DIR || (isVercel ? '/tmp/exports' : './exports'),
   maxLogoSizeMb: toFloat(process.env.MAX_LOGO_SIZE_MB, 2),
   maxLogoCount: toInt(process.env.MAX_LOGO_COUNT, 1, 0),
   rateLimitWindowMs: toInt(process.env.RATE_LIMIT_WINDOW_MS, 60000, 1000),
