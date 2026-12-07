@@ -11,7 +11,6 @@ import {
   Table,
   Badge,
   ListGroup,
-  Accordion,
 } from 'react-bootstrap';
 import { FiSave, FiImage, FiRefreshCw, FiCheck } from 'react-icons/fi';
 import { productApi, warrantyApi, settingsApi } from '../services/api.js';
@@ -111,7 +110,6 @@ export default function ProductForm() {
   const [verifying, setVerifying] = useState(false);
   const [notice, setNotice] = useState(location.state?.message || '');
   const [error, setError] = useState('');
-  const [activeKey, setActiveKey] = useState('details');
 
   const isNew = !id;
 
@@ -508,161 +506,153 @@ export default function ProductForm() {
                 </div>
               </Form.Group>
 
-              <Accordion activeKey={activeKey} onSelect={(key) => setActiveKey(key || '')}>
-                <Accordion.Item eventKey="details">
-                  <Accordion.Header>Product details</Accordion.Header>
-                  <Accordion.Body>
-                    <Row className="g-2">
-                      <Col md={6}>
-                        <Form.Group className="mb-2">
-                          <Form.Label className="small fw-semibold">Product code *</Form.Label>
-                          <Form.Control value={form.productCode} onChange={set('productCode')} placeholder="HSH-BCH-85537M" />
-                        </Form.Group>
-                      </Col>
-                      <Col md={6}>
-                        <Form.Group className="mb-2">
-                          <Form.Label className="small fw-semibold">Product name *</Form.Label>
-                          <Form.Control value={form.name} onChange={set('name')} />
-                        </Form.Group>
-                      </Col>
-                      <Col md={4}>
-                        <Form.Group className="mb-2">
-                          <Form.Label className="small fw-semibold">Category</Form.Label>
-                          <Form.Select value={form.category} onChange={set('category')}>
-                            <option value="">Select category</option>
-                            {categories.map((category) => (
-                              <option key={category._id} value={category._id}>{category.name}</option>
-                            ))}
-                          </Form.Select>
-                        </Form.Group>
-                      </Col>
-                      <Col md={4}>
-                        <Form.Group className="mb-2">
-                          <Form.Label className="small fw-semibold">Range</Form.Label>
-                          <Form.Control value={form.range} onChange={set('range')} />
-                        </Form.Group>
-                      </Col>
-                      <Col md={4}>
-                        <Form.Group className="mb-2">
-                          <Form.Label className="small fw-semibold">Finish</Form.Label>
-                          <Form.Control value={form.finish} onChange={set('finish')} />
-                        </Form.Group>
-                      </Col>
-                      <Col md={4}>
-                        <Form.Group className="mb-2">
-                          <Form.Label className="small fw-semibold">MRP (INR)</Form.Label>
-                          <Form.Control type="number" min="0" step="0.01" value={form.mrp} onChange={set('mrp')} />
-                        </Form.Group>
-                      </Col>
-                      <Col md={4}>
-                        <Form.Group className="mb-2">
-                          <Form.Label className="small fw-semibold">Product type</Form.Label>
-                          <Form.Control value={form.productType} onChange={set('productType')} placeholder="Hand Shower" />
-                        </Form.Group>
-                      </Col>
-                      <Col md={4}>
-                        <Form.Group className="mb-2">
-                          <Form.Label className="small fw-semibold">Material</Form.Label>
-                          <Form.Control value={form.material} onChange={set('material')} />
-                        </Form.Group>
-                      </Col>
-                      <Col md={4}>
-                        <Form.Group className="mb-2">
-                          <Form.Label className="small fw-semibold">Dimensions</Form.Label>
-                          <Form.Control value={form.dimensions} onChange={set('dimensions')} placeholder="63 × 95 mm" />
-                        </Form.Group>
-                      </Col>
-                      <Col md={4}>
-                        <Form.Group className="mb-2">
-                          <Form.Label className="small fw-semibold">Compatibility</Form.Label>
-                          <Form.Control value={form.compatibility} onChange={set('compatibility')} />
-                        </Form.Group>
-                      </Col>
-                      <Col md={4}>
-                        <Form.Group className="mb-2">
-                          <Form.Label className="small fw-semibold">Working pressure</Form.Label>
-                          <Form.Control value={form.workingPressure} onChange={set('workingPressure')} placeholder="1–3 bar" />
-                        </Form.Group>
-                      </Col>
-                      <Col md={4}>
-                        <Form.Group className="mb-2">
-                          <Form.Label className="small fw-semibold">Water temperature</Form.Label>
-                          <Form.Control value={form.waterTemperature} onChange={set('waterTemperature')} placeholder="5–65°C" />
-                        </Form.Group>
-                      </Col>
-                      <Col md={4}>
-                        <Form.Group className="mb-2">
-                          <Form.Label className="small fw-semibold">Flow type</Form.Label>
-                          <Form.Control value={form.flowType} onChange={set('flowType')} placeholder="Single Flow" />
-                        </Form.Group>
-                      </Col>
-                      <Col md={8}>
-                        <Form.Group className="mb-2">
-                          <Form.Label className="small fw-semibold">Flow rate</Form.Label>
-                          <Form.Control
-                            as="textarea"
-                            rows={2}
-                            value={form.flowRate}
-                            onChange={set('flowRate')}
-                            placeholder="0.5 Bar: 10.00 L/min; 1.0 Bar: 14.51 L/min"
-                          />
-                        </Form.Group>
-                      </Col>
-                      <Col md={4}>
-                        <Form.Group className="mb-2">
-                          <Form.Label className="small fw-semibold">Special technology</Form.Label>
-                          <Form.Control value={form.specialTechnology} onChange={set('specialTechnology')} />
-                        </Form.Group>
-                      </Col>
-                      <Col md={4}>
-                        <Form.Group className="mb-2">
-                          <Form.Label className="small fw-semibold">Cleaning system</Form.Label>
-                          <Form.Control value={form.cleaningSystem} onChange={set('cleaningSystem')} />
-                        </Form.Group>
-                      </Col>
-                      <Col md={12}>
-                        <Form.Group className="mb-2">
-                          <Form.Label className="small fw-semibold">Installation requirement</Form.Label>
-                          <Form.Control value={form.installationRequirement} onChange={set('installationRequirement')} />
-                        </Form.Group>
-                      </Col>
-                      <Col md={12}>
-                        <Form.Check
-                          type="checkbox"
-                          label="Inclusive of all taxes"
-                          checked={form.inclusiveOfTaxes}
-                          onChange={set('inclusiveOfTaxes')}
-                          className="mb-2"
-                        />
-                      </Col>
-                    </Row>
-                  </Accordion.Body>
-                </Accordion.Item>
-                <Accordion.Item eventKey="features">
-                  <Accordion.Header>Features</Accordion.Header>
-                  <Accordion.Body>
-                    <FeatureEditor features={form.features} onChange={updateArray('features')} />
-                  </Accordion.Body>
-                </Accordion.Item>
-                <Accordion.Item eventKey="description">
-                  <Accordion.Header>Description &amp; overview</Accordion.Header>
-                  <Accordion.Body>
+              <details className="mb-3" open>
+                <summary className="fw-semibold mb-2" style={{ cursor: 'pointer' }}>Product details</summary>
+                <Row className="g-2">
+                  <Col md={6}>
                     <Form.Group className="mb-2">
-                      <Form.Label className="small fw-semibold">Description / product overview</Form.Label>
+                      <Form.Label className="small fw-semibold">Product code *</Form.Label>
+                      <Form.Control value={form.productCode} onChange={set('productCode')} placeholder="HSH-BCH-85537M" />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small fw-semibold">Product name *</Form.Label>
+                      <Form.Control value={form.name} onChange={set('name')} />
+                    </Form.Group>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small fw-semibold">Category</Form.Label>
+                      <Form.Select value={form.category} onChange={set('category')}>
+                        <option value="">Select category</option>
+                        {categories.map((category) => (
+                          <option key={category._id} value={category._id}>{category.name}</option>
+                        ))}
+                      </Form.Select>
+                    </Form.Group>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small fw-semibold">Range</Form.Label>
+                      <Form.Control value={form.range} onChange={set('range')} />
+                    </Form.Group>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small fw-semibold">Finish</Form.Label>
+                      <Form.Control value={form.finish} onChange={set('finish')} />
+                    </Form.Group>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small fw-semibold">MRP (INR)</Form.Label>
+                      <Form.Control type="number" min="0" step="0.01" value={form.mrp} onChange={set('mrp')} />
+                    </Form.Group>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small fw-semibold">Product type</Form.Label>
+                      <Form.Control value={form.productType} onChange={set('productType')} placeholder="Hand Shower" />
+                    </Form.Group>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small fw-semibold">Material</Form.Label>
+                      <Form.Control value={form.material} onChange={set('material')} />
+                    </Form.Group>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small fw-semibold">Dimensions</Form.Label>
+                      <Form.Control value={form.dimensions} onChange={set('dimensions')} placeholder="63 × 95 mm" />
+                    </Form.Group>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small fw-semibold">Compatibility</Form.Label>
+                      <Form.Control value={form.compatibility} onChange={set('compatibility')} />
+                    </Form.Group>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small fw-semibold">Working pressure</Form.Label>
+                      <Form.Control value={form.workingPressure} onChange={set('workingPressure')} placeholder="1–3 bar" />
+                    </Form.Group>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small fw-semibold">Water temperature</Form.Label>
+                      <Form.Control value={form.waterTemperature} onChange={set('waterTemperature')} placeholder="5–65°C" />
+                    </Form.Group>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small fw-semibold">Flow type</Form.Label>
+                      <Form.Control value={form.flowType} onChange={set('flowType')} placeholder="Single Flow" />
+                    </Form.Group>
+                  </Col>
+                  <Col md={8}>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small fw-semibold">Flow rate</Form.Label>
                       <Form.Control
                         as="textarea"
-                        rows={4}
-                        value={form.description}
-                        onChange={set('description')}
-                        placeholder="Customer-friendly description used on the poster overview."
+                        rows={2}
+                        value={form.flowRate}
+                        onChange={set('flowRate')}
+                        placeholder="0.5 Bar: 10.00 L/min; 1.0 Bar: 14.51 L/min"
                       />
-                      <Form.Text className="text-muted">
-                        This is the only text used for the poster overview. Keep it factual and avoid sales claims.
-                      </Form.Text>
                     </Form.Group>
-                  </Accordion.Body>
-                </Accordion.Item>
-              </Accordion>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small fw-semibold">Special technology</Form.Label>
+                      <Form.Control value={form.specialTechnology} onChange={set('specialTechnology')} />
+                    </Form.Group>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small fw-semibold">Cleaning system</Form.Label>
+                      <Form.Control value={form.cleaningSystem} onChange={set('cleaningSystem')} />
+                    </Form.Group>
+                  </Col>
+                  <Col md={12}>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small fw-semibold">Installation requirement</Form.Label>
+                      <Form.Control value={form.installationRequirement} onChange={set('installationRequirement')} />
+                    </Form.Group>
+                  </Col>
+                  <Col md={12}>
+                    <Form.Check
+                      type="checkbox"
+                      label="Inclusive of all taxes"
+                      checked={form.inclusiveOfTaxes}
+                      onChange={set('inclusiveOfTaxes')}
+                      className="mb-2"
+                    />
+                  </Col>
+                </Row>
+              </details>
+              <details className="mb-3">
+                <summary className="fw-semibold mb-2" style={{ cursor: 'pointer' }}>Features</summary>
+                <FeatureEditor features={form.features} onChange={updateArray('features')} />
+              </details>
+              <details className="mb-3">
+                <summary className="fw-semibold mb-2" style={{ cursor: 'pointer' }}>Description &amp; overview</summary>
+                <Form.Group className="mb-2">
+                  <Form.Label className="small fw-semibold">Description / product overview</Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={4}
+                    value={form.description}
+                    onChange={set('description')}
+                    placeholder="Customer-friendly description used on the poster overview."
+                  />
+                  <Form.Text className="text-muted">
+                    This is the only text used for the poster overview. Keep it factual and avoid sales claims.
+                  </Form.Text>
+                </Form.Group>
+              </details>
             </Card.Body>
           </Card>
 
