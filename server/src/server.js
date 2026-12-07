@@ -1,13 +1,13 @@
 import { startServer } from './app.js';
 import { logger } from './utils/logger.js';
 import config from './config/env.js';
-import Product from './models/Product.js';
 import { seedDemoData } from './scripts/seed.js';
+import { countProducts } from './repositories/productRepository.js';
 
 async function main() {
   const server = await startServer();
   try {
-    const productCount = await Product.countDocuments();
+    const productCount = await countProducts();
     if (productCount === 0 && process.env.SEED_DEMO !== 'false') {
       await seedDemoData();
       logger.info('Demo data seeded', { products: 2 });

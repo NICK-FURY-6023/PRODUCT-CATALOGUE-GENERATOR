@@ -1,4 +1,4 @@
-import { body, param, query } from 'express-validator';
+import { body, param, query, validationResult } from 'express-validator';
 
 const codeRules = (name) =>
   body(name)
@@ -22,16 +22,16 @@ export const productCreateValidation = [
 ];
 
 export const productUpdateValidation = [
-  param('id').isMongoId().withMessage('Invalid product id'),
+  param('id').isUUID().withMessage('Invalid product id'),
   body('name').optional().isString().trim().escape().notEmpty(),
 ];
 
 export const posterGenerateValidation = [
-  body('productId').isMongoId().withMessage('Invalid product id'),
+  body('productId').isUUID().withMessage('Invalid product id'),
 ];
 
 export const posterExportValidation = [
-  body('posterId').isMongoId().withMessage('Invalid poster id'),
+  body('posterId').isUUID().withMessage('Invalid poster id'),
 ];
 
 export const warrantyVerifyValidation = [
@@ -44,9 +44,19 @@ export const settingsUpdateValidation = [
 ];
 
 export const idParamValidation = [
-  param('id').isMongoId().withMessage('Invalid id'),
+  param('id').isUUID().withMessage('Invalid id'),
 ];
 
 export const listQueryValidation = [
   query('status').optional().isIn(['draft', 'verified', 'partially_verified', 'unverified']),
 ];
+
+export const validate = (req, res, next) => {
+  const result = validationResult(req);
+  if (result.isEmpty()) return next();
+  return res.status(400).json({
+    success: false,
+    message: result.array()[0]?.msg || 'Validation failed',
+    errors: result.array(),
+  });
+};

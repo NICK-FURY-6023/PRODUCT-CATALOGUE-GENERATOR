@@ -1,6 +1,5 @@
 import * as officialService from '../services/jaquarOfficialService.js';
-import { logger } from '../utils/logger.js';
-import Warranty from '../models/Warranty.js';
+import { listWarranties } from '../repositories/warrantyRepository.js';
 
 const verifyWarranty = async (req, res, next) => {
   try {
@@ -20,7 +19,7 @@ const verifyWarranty = async (req, res, next) => {
 
 const getWarranties = async (req, res, next) => {
   try {
-    const warranties = await Warranty.find({ active: { $ne: false } }).sort({ category: 1, productLine: 1 });
+    const warranties = await listWarranties();
     return res.json({ success: true, data: warranties });
   } catch (err) {
     next(err);

@@ -1,9 +1,14 @@
-import Product from '../models/Product.js';
-import ProductCategory from '../models/ProductCategory.js';
-import Warranty from '../models/Warranty.js';
-import VerificationRecord from '../models/VerificationRecord.js';
 import { verifyProduct, getWarrantyData } from './jaquarOfficialService.js';
 import { logger } from '../utils/logger.js';
+import {
+  deleteProduct as deleteProductRepository,
+  duplicateProduct as duplicateProductRepository,
+  findProductByCode,
+  getProductById as getProductByIdRepository,
+  insertProduct,
+  listProducts as listProductsRepository,
+  updateProduct as updateProductRepository,
+} from '../repositories/productRepository.js';
 
 const CATEGORY_MAP = [
   { key: 'faucets', name: 'Faucets', officialSlug: '/en/faucets' },
@@ -14,62 +19,29 @@ const CATEGORY_MAP = [
 ];
 
 export async function listProducts() {
-  const products = await Product.find().sort({ updatedAt: -1 }).lean();
-  const categories = await ProductCategory.find().lean();
-  return { products, categories };
+  return listProductsRepository();
 }
 
 export async function getProductById(id) {
-  const product = await Product.findById(id).lean();
-  if (!product) return null;
-  const category = product.category
-    ? await ProductCategory.findById(product.category).lean()
-    : null;
-  const warranty = product.warrantyId
-    ? await Warranty.findById(product.warrantyId).lean()
-    : null;
-  const verificationRecords = await VerificationRecord.find({ product: id }).sort({ createdAt: -1 }).lean();
-  return { product, category, warranty, verificationRecords };
+  return getProductByIdRepository(id);
 }
 
 export async function createProduct(input, userId = 'local') {
-  const existing = await Product.findOne({ productCode: input.productCode }).lean();
+  const existing = await findProductByCode(input.productCode);
   const status = existing ? 'unverified' : 'draft';
-  const product = await Product.create({
-    ...input,
-    status,
-    sourceUrls: input.sourceUrls || [],
-    createdAt: existing?.createdAt || Date.now(),
-    updatedAt: Date.now(),
-  });
-  return product;
+  return insertProduct({ ...input, status, sourceUrls: input.sourceUrls || [] });
 }
 
 export async function updateProduct(id, input, userId = 'local') {
-  const product = await Product.findByIdAndUpdate(id, input, { new: true, runValidators: true }).lean();
-  await Product.findByIdAndUpdate(id, { updatedAt: new Date() });
-  return product;
+  return updateProductRepository(id, input);
 }
 
 export async function deleteProduct(id) {
-  const product = await Product.findByIdAndDelete(id);
-  return product;
+  return deleteProductRepository(id);
 }
 
 export async function duplicateProduct(id) {
-  const source = await Product.findById(id).lean();
-  if (!source) return null;
-  const copy = await Product.create({
-    ...source,
-    _id: undefined,
-    productCode: source.productCode ? `${source.productCode}-COPY` : `COPY-${Date.now()}`,
-    name: `${source.name} (Copy)`,
-    status: 'draft',
-    sourceUrls: source.sourceUrls || [],
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-  });
-  return copy;
+  return duplicateProductRepository(id);
 }
 
 export async function parsePastedProduct(pastedText) {

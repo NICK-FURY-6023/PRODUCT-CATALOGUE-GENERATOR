@@ -8,13 +8,25 @@ The application must generate professional Jaquar product information posters us
 
 ## Getting Started (working app)
 
-Prerequisites: Node.js 20+ and npm. By default the demo runs on an in-memory MongoDB (data resets when the server restarts); for persistent data, run MongoDB and set `MONGODB_URI=mongodb://127.0.0.1:27017/jaquar_catalogue`.
+Prerequisites: Node.js 20+ and npm, plus a Supabase project (the free tier is enough).
+
+1. Create a Supabase project.
+2. Open the Supabase SQL Editor and run the whole file `server/supabase/schema.sql`.
+3. Add the credentials to the project root `.env` (or `server/.env` when you run `cd server && npm start`):
+
+```bash
+SUPABASE_URL=https://your-project-ref.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+```
+
+Use the service role key only on the server. The browser never talks to Supabase and must never receive this key. Leave `SUPABASE_URL` as the project URL, not the REST `/rest/v1` path.
 
 From the project root:
 
 ```bash
 npm install
-cd client && npm install
+cd server && npm install
+cd ../client && npm install
 cd ..
 npm run dev
 ```
@@ -22,7 +34,7 @@ npm run dev
 - API: http://localhost:5000
 - Client: http://localhost:5173 (Vite proxies `/api` to the API)
 
-The server auto-seeds the two sample products on first start. `npm run seed` inserts them into the configured database; use it with a persistent MongoDB, not the in-memory demo mode.
+The server auto-seeds the two sample products when the `products` table is empty. Set `SEED_DEMO=false` to disable this demo seed. `npm run seed` resets the demo data (it deletes posters, products, verification records, categories, warranties and the settings row) and re-inserts them; do not run it against real data.
 
 Production build:
 
@@ -70,7 +82,7 @@ Serve `client/dist` from a static host/reverse proxy and proxy `/api` to the Exp
 - Sharp for image processing
 
 ## Database
-Use MongoDB with Mongoose.
+Use Supabase (PostgreSQL) with the Supabase JS client on the server. The server connects with the service role key; the browser never talks to the database.
 
 Store:
 - Product information
@@ -333,14 +345,15 @@ Implement:
 
 # 9. DATABASE DESIGN
 
-Create Mongoose schemas for:
+Create the Postgres tables in `server/supabase/schema.sql` for:
+1. Products
+2. Product categories
+3. Warranties
+4. Posters
+5. Application settings
+6. Verification records
 
-1. Product
-2. ProductCategory
-3. Warranty
-4. Poster
-5. ApplicationSettings
-6. VerificationRecord
+The schema defines UUID primary keys, foreign keys, JSONB fields for arrays/snapshots, and `updated_at` triggers. The server reads and writes these tables through the Supabase JS client with the service role key.
 
 Store source URLs, verification timestamps and field-level verification status.
 
@@ -368,12 +381,14 @@ jaquar-catalogue/
 │   ├── src/
 │   │   ├── config/
 │   │   ├── controllers/
+│   │   ├── repositories/
 │   │   ├── routes/
-│   │   ├── models/
 │   │   ├── services/
 │   │   ├── middleware/
 │   │   ├── utils/
 │   │   └── app.js
+│   ├── supabase/
+│   │   └── schema.sql
 │   └── package.json
 │
 ├── uploads/
@@ -438,7 +453,7 @@ Build a complete working application, not a static UI mockup.
 Provide:
 - Full React frontend.
 - Full Express backend.
-- MongoDB integration.
+- Supabase (PostgreSQL) integration.
 - Official Jaquar verification service.
 - Warranty verification service.
 - Poster generation engine.

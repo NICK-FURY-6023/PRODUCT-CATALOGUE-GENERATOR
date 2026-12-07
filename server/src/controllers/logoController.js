@@ -1,7 +1,7 @@
-import { config } from '../config/env.js';
 import fs from 'fs';
 import path from 'path';
-import { logger } from '../utils/logger.js';
+import { config } from '../config/env.js';
+import { getSettings, updateSettings } from '../services/settingsService.js';
 
 const uploadLogo = async (req, res, next) => {
   try {
@@ -10,15 +10,10 @@ const uploadLogo = async (req, res, next) => {
     }
     const filename = req.file.filename;
     const url = `/api/logo/${filename}`;
-    const settings = await (await import('../models/ApplicationSettings.js')).default.findOneAndUpdate(
-      { key: 'application' },
-      {
-        key: 'application',
-        dealerLogo: { filename, url, uploadedAt: new Date() },
-      },
-      { upsert: true, new: true }
-    );
-    return res.json({ success: true, data: { filename, url, dealerName: settings?.dealerName || '' } });
+    const settings = await updateSettings({
+      dealerLogo: { filename, url, uploadedAt: new Date() },
+    });
+    return res.json({ success: true, data: { filename, url, dealerName: settings.dealerName || '' } });
   } catch (err) {
     next(err);
   }
@@ -26,7 +21,7 @@ const uploadLogo = async (req, res, next) => {
 
 const listLogo = async (req, res, next) => {
   try {
-    const settings = await (await import('../models/ApplicationSettings.js')).default.findOne({ key: 'application' }).lean();
+    const settings = await getSettings();
     const logo = settings?.dealerLogo;
     return res.json({ success: true, data: { logo: logo || { filename: '', url: '', uploadedAt: null } } });
   } catch (err) {
@@ -36,15 +31,15 @@ const listLogo = async (req, res, next) => {
 
 const deleteLogo = async (req, res, next) => {
   try {
-    const settings = await (await import('../models/ApplicationSettings.js')).default.findOne({ key: 'application' });
-    if (settings?.dealerLogo?.filename) {
-      const filePath = path.join(config.uploadDir, settings.dealerLogo.filename);
+    const settings = await getSettings();
+    const oldLogo = settings?.dealerLogo;
+    if (oldLogo?.filename) {
+      const filePath = path.join(config.uploadDir, oldLogo.filename);
       if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
     }
-    await (await import('../models/ApplicationSettings.js')).default.updateOne(
-      { key: 'application' },
-      { $unset: { 'dealerLogo': '' } }
-    );
+    await updateSettings({
+      dealerLogo: { filename: '', url: '', uploadedAt: null },
+    });
     return res.json({ success: true, data: { ok: true } });
   } catch (err) {
     next(err);

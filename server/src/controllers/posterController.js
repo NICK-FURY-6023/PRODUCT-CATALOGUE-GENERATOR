@@ -2,11 +2,15 @@ import fs from 'fs';
 import path from 'path';
 import { config } from '../config/env.js';
 import * as posterService from '../services/posterService.js';
-import Poster from '../models/Poster.js';
-import Product from '../models/Product.js';
-import ApplicationSettings from '../models/ApplicationSettings.js';
-
-const getSettings = async () => (await ApplicationSettings.findOne({ key: 'application' }).lean()) || {};
+import {
+  createPoster,
+  deletePoster as deletePosterRepository,
+  findPosterById,
+  listPosters as listPostersRepository,
+  updatePoster as updatePosterRepository,
+} from '../repositories/posterRepository.js';
+import { findProductById } from '../repositories/productRepository.js';
+import { getSettings } from '../services/settingsService.js';
 
 const buildPosterForProduct = async (productDoc) => {
   const settings = await getSettings();
@@ -23,13 +27,13 @@ const generatePoster = async (req, res, next) => {
     if (!req.body?.productId) {
       return res.status(400).json({ success: false, message: 'productId is required' });
     }
-    const productDoc = await Product.findById(req.body.productId).lean();
+    const productDoc = await findProductById(req.body.productId);
     if (!productDoc) {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
 
     const { settings, logoUrl, posterConfig } = await buildPosterForProduct(productDoc);
-    const poster = await Poster.create({
+    const poster = await createPoster({
       product: productDoc._id,
       productCode: productDoc.productCode,
       productName: productDoc.name,
@@ -43,14 +47,14 @@ const generatePoster = async (req, res, next) => {
       status: 'generated',
     });
 
-    const file = await posterService.generatePosterFile({
-      poster: { ...poster.toObject(), format: 'pdf' },
+    const file = await posterService.generatePosterFile({ poster });
+
+    const saved = await updatePosterRepository(poster._id, {
+      status: 'generated',
+      fileUrl: file.url,
+      fileName: file.fileName,
+      error: '',
     });
-    const saved = await Poster.findByIdAndUpdate(
-      poster._id,
-      { status: 'generated', fileUrl: file.url, fileName: file.fileName, error: '' },
-      { new: true }
-    ).lean();
 
     return res.json({ success: true, data: saved });
   } catch (err) {
@@ -63,14 +67,14 @@ const exportPoster = async (req, res, next, format) => {
     if (!req.body?.posterId) {
       return res.status(400).json({ success: false, message: 'posterId is required' });
     }
-    const posterDoc = await Poster.findById(req.body.posterId).lean();
+    const posterDoc = await findPosterById(req.body.posterId);
     if (!posterDoc) {
       return res.status(404).json({ success: false, message: 'Poster not found' });
     }
 
     let posterConfig = posterDoc.config;
     if (!posterConfig || Object.keys(posterConfig).length === 0) {
-      const product = await Product.findById(posterDoc.product).lean();
+      const product = await findProductById(posterDoc.product);
       const settings = await getSettings();
       posterConfig = posterService.buildPosterConfigForProduct(product || {}, settings);
     }
@@ -84,11 +88,13 @@ const exportPoster = async (req, res, next, format) => {
       },
     });
 
-    const saved = await Poster.findByIdAndUpdate(
-      posterDoc._id,
-      { format, status: 'generated', fileUrl: file.url, fileName: file.fileName, error: '' },
-      { new: true }
-    ).lean();
+    const saved = await updatePosterRepository(posterDoc._id, {
+      format,
+      status: 'generated',
+      fileUrl: file.url,
+      fileName: file.fileName,
+      error: '',
+    });
 
     return res.json({
       success: true,
@@ -104,7 +110,7 @@ const exportPosterPng = (req, res, next) => exportPoster(req, res, next, 'png');
 
 const listPosters = async (req, res, next) => {
   try {
-    const posters = await Poster.find().sort({ createdAt: -1 }).limit(200).lean();
+    const posters = await listPostersRepository();
     return res.json({ success: true, data: posters });
   } catch (err) {
     next(err);
@@ -113,7 +119,7 @@ const listPosters = async (req, res, next) => {
 
 const getPoster = async (req, res, next) => {
   try {
-    const poster = await Poster.findById(req.params.id).lean();
+    const poster = await findPosterById(req.params.id);
     if (!poster) {
       return res.status(404).json({ success: false, message: 'Poster not found' });
     }
@@ -125,7 +131,7 @@ const getPoster = async (req, res, next) => {
 
 const deletePoster = async (req, res, next) => {
   try {
-    const poster = await Poster.findByIdAndDelete(req.params.id).lean();
+    const poster = await deletePosterRepository(req.params.id);
     if (!poster) {
       return res.status(404).json({ success: false, message: 'Poster not found' });
     }

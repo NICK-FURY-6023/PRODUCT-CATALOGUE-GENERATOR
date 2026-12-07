@@ -1,13 +1,8 @@
-import mongoose from 'mongoose';
 import { fileURLToPath } from 'url';
 import { resolve as pathResolve } from 'path';
-import { connectDatabase } from '../services/db.js';
-import Product from '../models/Product.js';
-import ProductCategory from '../models/ProductCategory.js';
-import Warranty from '../models/Warranty.js';
-import VerificationRecord from '../models/VerificationRecord.js';
-import ApplicationSettings from '../models/ApplicationSettings.js';
-import Poster from '../models/Poster.js';
+import { connectDatabase, getSupabase } from '../services/db.js';
+import { insertProduct } from '../repositories/productRepository.js';
+import { insertVerificationRecords } from '../repositories/verificationRepository.js';
 
 const WARRANTY_URL = 'https://www.jaquar.com/en/bath-warranty';
 const P1_URL = 'https://www.jaquar.com/en/maze-shower/alive-maze-hand-shower-black-chrome';
@@ -151,64 +146,74 @@ const PRODUCT_2 = {
 async function seedDemoData() {
   await connectDatabase();
 
-  await Promise.all([
-    Product.deleteMany({}),
-    ProductCategory.deleteMany({}),
-    Warranty.deleteMany({}),
-    VerificationRecord.deleteMany({}),
-    Poster.deleteMany({}),
-    ApplicationSettings.deleteMany({ key: 'application' }),
-  ]);
+  const client = getSupabase();
 
-  const categories = await ProductCategory.insertMany([
-    { name: 'Bath', slug: 'bath', description: 'Bathroom products', officialSlug: '/en/bath' },
-    { name: 'Faucets', slug: 'faucets', description: 'Faucets and shower systems', officialSlug: '/en/faucets' },
-    { name: 'Showers', slug: 'showers', description: 'Shower ranges and hand showers', officialSlug: '/en/showers' },
-    {
-      name: 'Thermostatic Mixers',
-      slug: 'thermostatic-mixers',
-      description: 'Thermostatic shower mixers',
-      officialSlug: '/en/thermostatic-mixers-products',
-    },
-    { name: 'Lighting', slug: 'lighting', description: 'Lighting products', officialSlug: '/en/light' },
-  ]);
+  await client.from('posters').delete().not('id', 'is', null);
+  await client.from('products').delete().not('id', 'is', null);
+  await client.from('verification_records').delete().not('id', 'is', null);
+  await client.from('product_categories').delete().not('id', 'is', null);
+  await client.from('warranties').delete().not('id', 'is', null);
+  await client.from('application_settings').delete().eq('key', 'application');
 
-  const warranties = await Warranty.insertMany([
-    {
-      category: 'Faucets',
-      productLine: 'Jaquar',
-      durationYears: 10,
-      durationText: '10',
-      description:
-        'Over head shower, Hand showers, Health Faucet (Shut off) — official Jaquar warranty table row.',
-      sourceUrl: WARRANTY_URL,
-      status: 'verified',
-    },
-    {
-      category: 'Faucets',
-      productLine: 'Jaquar',
-      durationYears: 5,
-      durationText: '5',
-      description: 'Faucets, other than Chrome finish — official Jaquar warranty table row.',
-      sourceUrl: WARRANTY_URL,
-      status: 'verified',
-    },
-  ]);
+  const { data: categories, error: categoryError } = await client
+    .from('product_categories')
+    .insert([
+      { name: 'Bath', slug: 'bath', description: 'Bathroom products', official_slug: '/en/bath' },
+      { name: 'Faucets', slug: 'faucets', description: 'Faucets and shower systems', official_slug: '/en/faucets' },
+      { name: 'Showers', slug: 'showers', description: 'Shower ranges and hand showers', official_slug: '/en/showers' },
+      {
+        name: 'Thermostatic Mixers',
+        slug: 'thermostatic-mixers',
+        description: 'Thermostatic shower mixers',
+        official_slug: '/en/thermostatic-mixers-products',
+      },
+      { name: 'Lighting', slug: 'lighting', description: 'Lighting products', official_slug: '/en/light' },
+    ])
+    .select();
 
-  const product1 = await Product.create({
+  if (categoryError) throw categoryError;
+
+  const { data: warranties, error: warrantyError } = await client
+    .from('warranties')
+    .insert([
+      {
+        category: 'Faucets',
+        product_line: 'Jaquar',
+        duration_years: 10,
+        duration_text: '10',
+        description:
+          'Over head shower, Hand showers, Health Faucet (Shut off) — official Jaquar warranty table row.',
+        source_url: WARRANTY_URL,
+        status: 'verified',
+      },
+      {
+        category: 'Faucets',
+        product_line: 'Jaquar',
+        duration_years: 5,
+        duration_text: '5',
+        description: 'Faucets, other than Chrome finish — official Jaquar warranty table row.',
+        source_url: WARRANTY_URL,
+        status: 'verified',
+      },
+    ])
+    .select();
+
+  if (warrantyError) throw warrantyError;
+
+  const product1 = await insertProduct({
     ...PRODUCT_1,
-    category: categories.find((c) => c.slug === 'showers')._id,
-    warrantyId: warranties[0]._id,
+    category: categories.find((category) => category.slug === 'showers').id,
+    warrantyId: warranties[0].id,
   });
 
-  const product2 = await Product.create({
+  const product2 = await insertProduct({
     ...PRODUCT_2,
-    category: categories.find((c) => c.slug === 'thermostatic-mixers')._id,
-    warrantyId: warranties[1]._id,
+    category: categories.find((category) => category.slug === 'thermostatic-mixers').id,
+    warrantyId: warranties[1].id,
   });
 
   const now = new Date();
-  await VerificationRecord.insertMany([
+  await insertVerificationRecords([
     { product: product1._id, field: 'productCode', status: 'verified', value: 'HSH-BCH-85537M', sourceUrl: P1_URL, verifiedAt: now },
     { product: product1._id, field: 'name', status: 'verified', value: PRODUCT_1.name, sourceUrl: P1_URL, verifiedAt: now },
     { product: product1._id, field: 'range', status: 'verified', value: 'Maze Shower', sourceUrl: P1_URL, verifiedAt: now },
@@ -231,12 +236,16 @@ async function seedDemoData() {
     { product: product2._id, field: 'warranty', status: 'verified', value: '5 Years', sourceUrl: WARRANTY_URL, verifiedAt: now },
   ]);
 
-  await ApplicationSettings.create({
-    key: 'application',
-    dealerName: '',
-    customerCareNumber: '1800-120-332222',
-    dealerLogo: { filename: '', url: '', uploadedAt: null },
-  });
+  const { error: settingsError } = await client.from('application_settings').upsert(
+    {
+      key: 'application',
+      dealer_logo: { filename: '', url: '', uploadedAt: null },
+      dealer_name: '',
+      customer_care_number: '1800-120-332222',
+    },
+    { onConflict: 'key' }
+  );
+  if (settingsError) throw settingsError;
 
   return { products: 2, warranties: warranties.length, categories: categories.length };
 }
@@ -247,7 +256,6 @@ const isDirectRun =
 async function main() {
   const result = await seedDemoData();
   console.log('Seed completed', result);
-  await mongoose.disconnect();
   process.exit(0);
 }
 
