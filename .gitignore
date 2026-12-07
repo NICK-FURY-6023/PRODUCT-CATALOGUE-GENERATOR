@@ -1,0 +1,23 @@
+# dependencies
+node_modules/
+
+# build output
+client/dist/
+dist/
+build/
+
+# environment
+.env
+.env.*
+!.env.example
+
+# generated artifacts
+exports/
+uploads/
+*.log
+
+# tooling / local state
+.freebuff/
+.scratch/
+.DS_Store
+Thumbs.db

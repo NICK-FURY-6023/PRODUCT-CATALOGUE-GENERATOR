@@ -6,6 +6,49 @@ Build a complete, production-ready Jaquar Product Catalogue Generator using Reac
 
 The application must generate professional Jaquar product information posters using verified product information from the official Jaquar website.
 
+## Getting Started (working app)
+
+Prerequisites: Node.js 20+ and npm. By default the demo runs on an in-memory MongoDB (data resets when the server restarts); for persistent data, run MongoDB and set `MONGODB_URI=mongodb://127.0.0.1:27017/jaquar_catalogue`.
+
+From the project root:
+
+```bash
+npm install
+cd client && npm install
+cd ..
+npm run dev
+```
+
+- API: http://localhost:5000
+- Client: http://localhost:5173 (Vite proxies `/api` to the API)
+
+The server auto-seeds the two sample products on first start. `npm run seed` inserts them into the configured database; use it with a persistent MongoDB, not the in-memory demo mode.
+
+Production build:
+
+```bash
+npm run build
+cd server && npm start
+```
+
+Serve `client/dist` from a static host/reverse proxy and proxy `/api` to the Express server. The Vite dev server is the supported demo setup.
+
+## Verification and data policy
+
+- Official fields come from the Jaquar product page and the official warranty table; the poster shows the source URLs and verification date.
+- Fields the selected official page does not publish (for example the first product's flow-rate table and the second product's working pressure/water temperature) are marked **Dealer-supplied, not published on the official page** on the poster. They are never presented as official.
+- The warranty block shows the exact warranty row for the product's category; the mixer uses the "Faucets, other than Chrome finish" row rather than a generic 10-year claim.
+- Manually edited values are not relabelled as official; the poster's verification status comes from the product record.
+- The footer only shows Jaquar Product Assistance: 1800-120-332222. No WhatsApp numbers or email addresses are rendered.
+
+## Working-app smoke test
+
+- Dashboard lists both sample products (2 verified, 0 needs review).
+- Poster Generator opens a live A4 preview and lets you generate a poster, download PDF/PNG, print, or generate a new poster.
+- The server generates the PDF/PNG from the same template used by the preview.
+- Logo upload/serve/delete works through `/api/logo/upload`, `/api/logo/:filename`, and `DELETE /api/logo/:filename`.
+- Warranty verify returns the official row: 10 Years for the hand shower, 5 Years ("Faucets, other than Chrome finish") for the mixer.
+
 # 1. TECHNOLOGY STACK
 
 ## Frontend
